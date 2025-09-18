@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  # Backend FastAPI service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock  # For Docker-in-Docker
+      - ai_cli_auth:/tmp/claude-code-auth  # Shared auth data
+    depends_on:
+      - ai-cli-builder
+
+  # Frontend Next.js service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+    depends_on:
+      - backend
+
+  # AI CLI Tools image builder
+  ai-cli-builder:
+    build:
+      context: ./backend/docker
+      dockerfile: ai-cli.Dockerfile
+    image: ai-cli-tools:latest
+    command: ["echo", "AI CLI tools image built"]
+    volumes:
+      - ai_cli_auth:/tmp/claude-code-auth
+
+volumes:
+  ai_cli_auth:
+    driver: local
